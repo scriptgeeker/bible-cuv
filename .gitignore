@@ -1,0 +1,13 @@
+node_modules/
+*.log
+*.txt
+.DS_Store
+Thumbs.db
+
+# 上游数据集与派生产物（体积较大，不随仓库分发）
+data/bible-cuv-dataset/
+data/bible-cuv-dataset-*.tar.gz
+data/SHA256SUMS.txt
+data/cuv/hans.json
+data/cuv/hant.js
+data/cuv/hant.json

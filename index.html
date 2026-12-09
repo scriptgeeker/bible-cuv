@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="离线可用的圣经和合本阅读器，单文件、零依赖、纯原生 JavaScript。">
+<title>圣经 · 和合本</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f7f4ed'/%3E%3Cpath d='M16 6.5v19M9 13.5h14' stroke='%238a6a2f' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="boot" id="boot"><div>
+  <svg class="logo" viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M12 3v18M6.6 8.6h10.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+  <div class="big">圣经 · 和合本</div>
+  <p id="bootMsg">正在载入经文数据…</p>
+  <div id="bootFail" class="hide">
+    <p>未能载入经文数据文件，请确认 <code>data/cuv/hans.js</code> 存在，
+    或直接使用单文件版 <code>single/圣经和合本.html</code>。<br>也可以手动指定数据文件：</p>
+    <input type="file" id="pickFile" accept=".json,.js">
+  </div>
+</div></div>
+
+<header class="top">
+  <button class="icon" id="drawerBtn" aria-pressed="true" title="工具面板（D）" aria-label="工具面板">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg>
+  </button>
+  <div class="brand d-only"><span>圣经 · 和合本</span><small>1919 · CUV</small></div>
+  <button class="cur" id="curBtn" title="选择书卷（T）"><b><span class="d-only" id="curRef">—</span><span class="m-only" id="curFull">—</span></b><i class="d-only" id="curMeta"></i></button>
+  <span class="spacer"></span>
+  <button class="icon d-only" data-tab="search" title="搜索（S）" aria-label="搜索">
+    <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.6 4.6"/></svg>
+  </button>
+  <button class="icon d-only" data-tab="marks" title="书签（B）" aria-label="书签">
+    <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6.5 3.8h11v16.4l-5.5-4-5.5 4z"/></svg>
+  </button>
+  <button class="icon" id="modeBtn" title="逐节换行 / 连续段落（M）" aria-label="展示模式">
+    <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 10.5h16M4 15h10M4 19h10"/></svg>
+  </button>
+  <button class="icon" id="themeBtn" title="明暗主题" aria-label="明暗主题">
+    <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 4v16" /><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/></svg>
+  </button>
+  <button class="icon" data-tab="settings" title="设置" aria-label="设置">
+    <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+  </button>
+</header>
+
+<div class="shell">
+  <aside class="drawer" id="drawer" aria-label="工具面板">
+    <button class="icon" id="drawerClose" aria-label="关闭面板" title="关闭">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" data-tab="toc" aria-selected="true">目录</button>
+      <button class="tab" role="tab" data-tab="search" aria-selected="false">搜索</button>
+      <button class="tab" role="tab" data-tab="marks" aria-selected="false">书签</button>
+      <button class="tab" role="tab" data-tab="progress" aria-selected="false">进度</button>
+      <button class="tab" role="tab" data-tab="settings" aria-selected="false">设置</button>
+    </div>
+    <div class="tbody" id="tbody"></div>
+    <div class="resizer" id="resizer" title="拖动调整面板宽度"></div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+  <main class="main" id="main">
+    <div class="stage">
+      <h1 class="ch" id="chTitle"></h1>
+      <div class="chmeta"><span id="chInfo"></span><span class="rule"></span></div>
+      <div class="passage" id="passage" data-mode="flow"></div>
+    </div>
+    <nav class="bnav" id="bnav" aria-label="章节导航">
+      <div class="row">
+        <button class="pg prev" id="prevBtn" aria-label="上一章">
+          <svg class="ar" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="lbl" id="prevLbl">上一章</span>
+        </button>
+        <button class="pg mid" id="tocJump"></button>
+        <button class="pg next" id="nextBtn" aria-label="下一章">
+          <span class="lbl" id="nextLbl">下一章</span>
+          <svg class="ar" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <div class="bar"><i id="barFill" style="width:0"></i></div>
+    </nav>
+  </main>
+</div>
+
+<div class="vbar" id="vbar">
+  <span class="cnt" id="vbarCnt"></span>
+  <button id="copyBtn">复制</button>
+  <button id="markBtn"></button>
+  <button id="clearSelBtn" aria-label="取消选择"></button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="js/core.js"></script>
+<script src="js/data.js"></script>
+<script src="js/theme.js"></script>
+<script src="js/reader.js"></script>
+<script src="js/selection.js"></script>
+<script src="js/drawer.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
