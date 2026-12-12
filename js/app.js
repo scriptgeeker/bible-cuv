@@ -1,6 +1,7 @@
 "use strict";
 /* ================= 键盘 ================= */
 document.addEventListener("keydown", (e) => {
+  if (document.querySelector("dialog[open]")) return;
   const tag = (e.target.tagName || "").toLowerCase();
   if (tag === "input" || tag === "textarea" || tag === "select") { if (e.key === "Escape") e.target.blur(); return; }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -16,14 +17,37 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-/* ================= 启动 ================= */
-window.addEventListener("hashchange", () => {
-  const m = /^#([A-Z0-9]{2,3})-(\d+)$/.exec(location.hash);
-  if (m && BY[m[1]] != null) goto(m[1], +m[2]);
+/* ================= 按钮按压态复位 ================= */
+function settleHover(el) {
+  el.classList.add("settled");
+  if (el._settled) return;
+  el._settled = true;
+  el.addEventListener("pointerleave", () => el.classList.remove("settled"));
+  el.addEventListener("pointerenter", (ev) => { if (ev.pointerType === "mouse") el.classList.remove("settled"); });
+}
+document.addEventListener("click", (e) => {
+  if (e.detail === 0) return;
+  const t = e.target;
+  if (!t.closest) return;
+  const btn = t.closest("button");
+  if (btn) settleHover(btn);
+  const card = t.closest(".card[data-j]");
+  if (card) settleHover(card);
 });
+document.addEventListener("pointerup", (e) => {
+  if (e.pointerType === "mouse") return;
+  const btn = e.target.closest && e.target.closest("button");
+  if (btn) setTimeout(() => btn.blur(), 0);
+});
+
+/* ================= 启动 ================= */
 const mq = window.matchMedia && window.matchMedia("(min-width:1024px)");
 if (mq && mq.addEventListener) {
-  mq.addEventListener("change", (e) => { drawerOpen = e.matches ? P.drawer : false; applyPrefs(); });
+  mq.addEventListener("change", (e) => {
+    drawerOpen = e.matches ? P.drawer : false;
+    applyPrefs();
+    if (drawerOpen && S.tab === "settings") renderDrawer();
+  });
 }
 $("pickFile").addEventListener("change", async (e) => {
   for (const f of e.target.files) {
@@ -47,11 +71,11 @@ function start() {
     S.code = lastPos.code;
     S.ch = Math.min(Math.max(1, lastPos.ch | 0), BOOKS[BY[lastPos.code]].text.length);
   }
-  const m = /^#([A-Z0-9]{2,3})-(\d+)$/.exec(location.hash);
-  if (m && BY[m[1]] != null) { S.code = m[1]; S.ch = +m[2]; }
+  if (location.hash) {
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { location.hash = ""; }
+  }
   $("boot").classList.add("hide");
   renderChapter(); renderDrawer();
-  setHash("#" + S.code + "-" + S.ch);
 }
 function showBootFail() { $("bootMsg").classList.add("hide"); $("bootFail").classList.remove("hide"); }
 

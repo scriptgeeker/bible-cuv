@@ -1,6 +1,6 @@
 "use strict";
 /* ================= 章节渲染 / 导航 / 阅读记录 ================= */
-const S = { code: "GEN", ch: 1, sel: null, anchor: null, tab: "toc", tocBook: null, query: "", scope: "", results: [], jump: null };
+const S = { code: "GEN", ch: 1, sel: null, anchor: null, tab: "toc", tocBook: null, tocQuery: "", query: "", scope: "", results: [], jump: null };
 
 function markRead(code, ch) {
   const arr = readMap[code] || (readMap[code] = []);
@@ -52,6 +52,7 @@ function renderChapter() {
   $("chInfo").textContent = b.en + " · 共 " + list.length + " 节";
   $("curRef").textContent = b.name + " " + S.ch;
   $("curFull").textContent = b.name;
+  $("curTag").textContent = testamentOf(S.code);
   $("curMeta").textContent = testamentOf(S.code) + " " + (BY[S.code] + 1) + "/66";
   $("tocJump").textContent = b.name + " " + S.ch + "/" + b.text.length;
   $("main").scrollTop = 0;
@@ -79,10 +80,6 @@ function syncNav() {
   $("barFill").style.width = (100 * (gi + 1) / FLAT.length).toFixed(2) + "%";
 }
 
-function setHash(h) {
-  if (location.hash === h) return;
-  try { history.replaceState(null, "", h); } catch (e) { location.hash = h; }
-}
 function goto(code, ch, opts) {
   opts = opts || {};
   if (!BOOKS.length) return;
@@ -92,7 +89,6 @@ function goto(code, ch, opts) {
   S.jump = opts.jump ? { vs: opts.jump | 0, ve: Math.max(opts.jump | 0, opts.jumpVe | 0) } : null;
   updateVbar();
   lastPos = { code, ch }; ls.set("last", lastPos);
-  setHash("#" + code + "-" + ch);
   renderChapter();
   if (S.jump) {
     const el = $("passage").querySelector('.v[data-v="' + S.jump.vs + '"]');

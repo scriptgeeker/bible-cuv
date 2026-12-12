@@ -1,7 +1,7 @@
 "use strict";
 /* ================= 数据层 ================= */
 let BOOKS = [], BY = {}, FLAT = [], DATA = null;
-const DATA_FILE = "data/cuv/hans.js";
+const DATA_FILE = "data/cuv/hans.js" + (window.CUV_DATA_V ? "?v=" + window.CUV_DATA_V : "");
 const DATA_KEY = "zh-Hans";
 
 function loadScript(src) {

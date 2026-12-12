@@ -1,18 +1,20 @@
 "use strict";
 /* ================= 抽屉：目录 / 搜索 / 书签 / 进度 / 设置 ================= */
 document.querySelectorAll("[data-tab]").forEach(btn => btn.onclick = () => { setTab(btn.dataset.tab); });
-function setTab(tab) {
+function setTab(tab, opts) {
   S.tab = tab;
   document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", String(t.dataset.tab === tab)));
   setDrawer(true);
   renderDrawer();
-  if (tab === "search") setTimeout(() => { const el = $("q"); if (el) el.focus(); }, 40);
+  if (tab === "search" && !(opts && opts.noFocus)) setTimeout(() => { const el = $("q"); if (el) el.focus(); }, 40);
 }
 $("drawerBtn").onclick = () => setDrawer(!drawerOpen);
-$("scrim").onclick = () => setDrawer(false);
 $("drawerClose").onclick = () => setDrawer(false);
+$("scrim").onclick = () => setDrawer(false);
 let tocFocus = false;
-$("curBtn").onclick = () => { S.tocBook = null; tocFocus = true; setTab("toc"); };
+let markSort = ls.get("markSort", "time");
+if (markSort !== "chapter") markSort = "time";
+$("curBtn").onclick = () => { S.tocBook = null; S.tocQuery = ""; tocFocus = true; setTab("toc"); };
 $("tocJump").onclick = () => { S.tocBook = S.code; setTab("toc"); };
 
 const TABS = { toc: renderToc, search: renderSearch, marks: renderMarks, progress: renderProgress, settings: renderSettings };
@@ -21,11 +23,12 @@ function renderDrawer() { (TABS[S.tab] || renderToc)(); }
 function renderToc() {
   const box = $("tbody");
   if (!S.tocBook) {
-    let html = '<div class="sec">旧约 · 39</div><div class="grid">';
-    BOOKS.forEach((b) => { if (b.testament === "OT") html += bookBtn(b); });
-    html += '</div><div class="sec">新约 · 27</div><div class="grid">';
-    BOOKS.forEach((b) => { if (b.testament === "NT") html += bookBtn(b); });
-    box.innerHTML = html + "</div>";
+    box.innerHTML = '<div class="field tocq"><input id="tq" type="search" placeholder="搜索书卷或首字母" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(S.tocQuery) + '"></div><div id="tocList"></div>';
+    const q = $("tq");
+    const run = () => { S.tocQuery = q.value.trim(); renderTocList(); };
+    q.addEventListener("input", (e) => { if (e.isComposing) return; run(); });
+    q.addEventListener("compositionend", run);
+    renderTocList();
     if (tocFocus) {
       tocFocus = false;
       const el = box.querySelector(".bk.on");
@@ -33,12 +36,11 @@ function renderToc() {
     }
   } else {
     const b = BOOKS[BY[S.tocBook]];
-    let html = '<div class="back"><button id="tocBack">‹ 全部书卷</button></div><h1 class="ch" style="font-size:1.1em">' + esc(b.name)
-      + ' <span class="ab">' + esc(b.abbr || "") + '</span></h1>'
-      + '<div class="count">' + b.text.length + " 章 · 已读 " + (readMap[b.code] || []).length + "</div><div class=\"grid cgrid\">";
+    let html = '<div class="back"><button id="tocBack"><span class="ar">‹</span>返回全部书卷</button></div><h1 class="ch" style="font-size:1.1em">' + esc(b.name) + '</h1>'
+      + '<div class="count">' + (b.abbr ? esc(b.abbr) + " · " : "") + b.text.length + " 章</div><div class=\"grid cgrid\">";
     b.text.forEach((_, i) => {
       const on = b.code === S.code && i + 1 === S.ch;
-      html += '<button class="' + (on ? "on" : isRead(b.code, i + 1) ? "rdw" : "") + '" data-c="' + (i + 1) + '">' + (i + 1) + "</button>";
+      html += '<button class="' + (on ? "on" : "") + '" data-c="' + (i + 1) + '">' + (i + 1) + "</button>";
     });
     box.innerHTML = html + "</div>";
     $("tocBack").onclick = () => { S.tocBook = null; renderToc(); };
@@ -49,13 +51,59 @@ function renderToc() {
   }
 }
 function bookBtn(b) {
+  const total = b.text.length;
+  const cls = "bk" + (b.code === S.code ? " on" : "");
+  const no = String(BY[b.code] + 1).padStart(2, "0");
+  const seal = Array.from(b.abbr || "").map(c => "<span>" + esc(c) + "</span>").join("");
+  return '<button class="' + cls + '" data-code="' + b.code + '"><span class="seal">' + seal + '</span>'
+    + '<span class="bd"><span class="nm">' + esc(b.name) + '</span>'
+    + '<span class="mt"><span class="no">' + no + '</span><span class="sp"></span><span class="ch">共 ' + total + ' 章</span>'
+    + '</span></span></button>';
+}
+function progressRow(b) {
   const done = (readMap[b.code] || []).length;
-  const cls = "bk" + (done === b.text.length ? " done" : "") + (b.code === S.code ? " on" : "");
-  return '<button class="' + cls + '" data-code="' + b.code + '"><div class="n"><span class="ab">' + esc(b.abbr || "") + "</span>"
-    + '<span>' + esc(b.name) + '</span></div><div class="p">' + (done ? done + "/" : "") + b.text.length + " 章</div></button>";
+  const total = b.text.length;
+  const pct = total ? Math.round(100 * done / total) : 0;
+  const cls = "pr" + (done ? " has" : "") + (done === total ? " done" : "");
+  return '<button class="' + cls + '" data-code="' + b.code + '">'
+    + '<span class="pr-top"><span class="pr-name">' + esc(b.name) + '</span><span class="pr-pct">' + pct + '%</span></span>'
+    + '<span class="pr-meta">' + done + ' / ' + total + ' 章</span>'
+    + '<span class="pr-bar"><i style="width:' + pct + '%"></i></span></button>';
+}
+const normCn = (s) => s.replace(/纪/g, "记");
+function bookHit(b, raw) {
+  const q = raw.trim().toLowerCase();
+  if (!q) return true;
+  const cn = normCn(q);
+  if (normCn(b.name).includes(cn) || normCn(b.abbr || "").includes(cn)) return true;
+  const s = q.replace(/\s+/g, "");
+  if (!/^[a-z]+$/.test(s)) return false;
+  const py = BOOK_PY[b.code];
+  if (!py) return false;
+  if (py[0].startsWith(s) || py[1].startsWith(s)) return true;
+  return s.length >= 2 && (py[0].includes(s) || py[1].includes(s));
+}
+function renderTocList() {
+  const box = $("tocList"); if (!box) return;
+  if (!S.tocQuery) {
+    let html = '<div class="sec">旧约 · 39</div><div class="grid">';
+    BOOKS.forEach((b) => { if (b.testament === "OT") html += bookBtn(b); });
+    html += '</div><div class="sec">新约 · 27</div><div class="grid">';
+    BOOKS.forEach((b) => { if (b.testament === "NT") html += bookBtn(b); });
+    box.innerHTML = html + "</div>";
+    return;
+  }
+  const hits = BOOKS.filter((b) => bookHit(b, S.tocQuery));
+  if (!hits.length) {
+    box.innerHTML = '<div class="empty">未找到「' + esc(S.tocQuery) + '」<br>试试书名或拼音首字母，例如 csj。</div>';
+    return;
+  }
+  let html = '<div class="count">找到 ' + hits.length + ' 卷</div><div class="grid">';
+  hits.forEach((b) => { html += bookBtn(b); });
+  box.innerHTML = html + "</div>";
 }
 $("tbody").addEventListener("click", (e) => {
-  const bk = e.target.closest("[data-code]");
+  const bk = e.target.closest(".bk[data-code], .pr[data-code]");
   if (!bk) return;
   if (S.tab !== "toc") {
     S.tab = "toc";
@@ -69,22 +117,72 @@ $("tbody").addEventListener("click", (e) => {
 let searchTimer = 0;
 function renderSearch() {
   const box = $("tbody");
-  let opts = '<option value="">全部书卷</option>';
-  BOOKS.forEach(b => { opts += '<option value="' + b.code + '"' + (S.scope === b.code ? " selected" : "") + ">" + esc(b.name) + "</option>"; });
-  box.innerHTML = '<div class="field"><input id="q" type="search" placeholder="输入经文关键词" value="' + esc(S.query) + '"><select id="scope">' + opts + '</select></div><div id="sres"></div>';
-  const q = $("q");
+  const label = S.scope && BOOKS[BY[S.scope]] ? BOOKS[BY[S.scope]].name : "全部书卷";
+  box.innerHTML = '<div class="field"><input id="q" type="search" placeholder="输入经文关键词" value="' + esc(S.query) + '">'
+    + '<div class="scopeWrap" id="scopeWrap"><button class="scopeBtn' + (S.scope ? " has" : "") + '" id="scopeBtn" type="button" aria-haspopup="listbox" aria-expanded="false"><span id="scopeLbl">' + esc(label) + "</span>"
+    + '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>'
+    + '<div class="scopeMenu hide" id="scopeMenu" role="listbox" aria-label="搜索范围"></div></div></div><div id="sres"></div>';
+  const q = $("q"), btn = $("scopeBtn"), menu = $("scopeMenu"), lbl = $("scopeLbl");
   const runNow = () => { S.query = q.value.trim(); S.results = runSearch(); renderResults(); };
   const run = () => { clearTimeout(searchTimer); searchTimer = setTimeout(runNow, 120); };
   q.addEventListener("input", (e) => { if (e.isComposing) return; run(); });
   q.addEventListener("compositionend", run);
   q.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { clearTimeout(searchTimer); runNow(); } });
-  $("scope").onchange = (e) => { clearTimeout(searchTimer); S.scope = e.target.value; S.results = runSearch(); renderResults(); };
+  btn.onclick = () => {
+    const open = menu.classList.contains("hide");
+    if (open) {
+      menu.innerHTML = scopeMenuHtml();
+      menu.classList.remove("hide");
+      btn.classList.add("open");
+      btn.setAttribute("aria-expanded", "true");
+      const on = menu.querySelector(".on");
+      if (on) requestAnimationFrame(() => on.scrollIntoView({ block: "nearest" }));
+    } else closeScopeMenu();
+  };
+  $("scopeWrap").addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    e.stopPropagation();
+    closeScopeMenu();
+    btn.focus();
+  });
+  menu.addEventListener("click", (e) => {
+    const it = e.target.closest(".scopeOpt, .scopeAll");
+    if (!it) return;
+    S.scope = it.dataset.code || "";
+    lbl.textContent = S.scope ? BOOKS[BY[S.scope]].name : "全部书卷";
+    btn.classList.toggle("has", !!S.scope);
+    closeScopeMenu();
+    clearTimeout(searchTimer);
+    S.query = q.value.trim();
+    S.results = runSearch();
+    renderResults();
+  });
   renderResults();
 }
+function scopeMenuHtml() {
+  const opt = (b) => '<button class="scopeOpt' + (S.scope === b.code ? " on" : "") + '" data-code="' + b.code + '" type="button" role="option" aria-selected="' + (S.scope === b.code) + '">' + esc(b.name) + "</button>";
+  const group = (name, t) => {
+    let out = '<div class="scopeGrp"><div class="scopeHd">' + name + '</div><div class="scopeGrid">';
+    BOOKS.forEach(b => { if (b.testament === t) out += opt(b); });
+    return out + "</div></div>";
+  };
+  return '<button class="scopeAll' + (S.scope ? "" : " on") + '" data-code="" type="button" role="option" aria-selected="' + (!S.scope) + '">全部书卷</button>'
+    + group("旧约", "OT") + group("新约", "NT");
+}
+function closeScopeMenu() {
+  const menu = $("scopeMenu"), btn = $("scopeBtn");
+  if (!menu || menu.classList.contains("hide")) return;
+  menu.classList.add("hide");
+  if (btn) { btn.classList.remove("open"); btn.setAttribute("aria-expanded", "false"); }
+}
+document.addEventListener("pointerdown", (e) => {
+  const wrap = $("scopeWrap");
+  if (!wrap || !wrap.contains(e.target)) closeScopeMenu();
+});
 function renderResults() {
   const box = $("sres"); if (!box) return;
   let html;
-  if (!S.query) html = '<div class="empty">支持整句与词组，例如「耶和华是我的牧者」。<br>结果上限 200 条，点击进入。</div>';
+  if (!S.query) html = '<div class="empty searchHint">支持整句与词组，例如「耶和华是我的牧者」。<br>结果上限 200 条，点击进入。</div>';
   else if (!S.results.length) html = '<div class="empty">未找到「' + esc(S.query) + "」</div>";
   else {
     html = '<div class="count">约 ' + S.results.length + " 处" + (S.results.length >= 200 ? "（已截断）" : "") + "</div>";
@@ -119,8 +217,14 @@ function snippet(t, at, len) {
 function renderMarks() {
   const box = $("tbody");
   if (!marks.length) { box.innerHTML = '<div class="empty">还没有书签。<br>按住拖动选中经文，再点「书签」即可收藏。</div>'; return; }
-  let html = '<div class="count">' + marks.length + " 条 · 按加入时间倒序</div>";
-  marks.forEach(m => {
+  const sorted = marks.slice().sort(markSort === "chapter"
+    ? (a, b) => BY[a.code] - BY[b.code] || a.ch - b.ch || a.vs - b.vs
+    : (a, b) => (b.ts || 0) - (a.ts || 0));
+  let html = '<div class="markbar"><div class="count">' + marks.length + ' 条</div><div class="seg">'
+    + '<button class="segBtn" data-ms="time" aria-pressed="' + (markSort === "time") + '">按时间</button>'
+    + '<button class="segBtn" data-ms="chapter" aria-pressed="' + (markSort === "chapter") + '">按章节</button>'
+    + "</div></div>";
+  sorted.forEach(m => {
     const list = versesOf(m.code, m.ch) || [];
     const body = list.slice(m.vs - 1, m.ve).join(" ");
     html += '<div class="card" data-j="' + m.code + "-" + m.ch + "-" + m.vs + '" data-ve="' + m.ve + '"><div class="hd"><button class="ref">' + esc(refLabel(m.code, m.ch, m.vs, m.ve)) + "</button>"
@@ -128,6 +232,9 @@ function renderMarks() {
   });
   box.innerHTML = html;
   wireJump(box);
+  box.querySelectorAll("[data-ms]").forEach(b => b.onclick = () => {
+    markSort = b.dataset.ms; ls.set("markSort", markSort); renderMarks();
+  });
   box.querySelectorAll("[data-x]").forEach(b => b.onclick = () => {
     marks = marks.filter(m => String(m.id) !== b.dataset.x); ls.set("marks", marks); renderMarks(); paintMarks(); toast("已删除书签");
   });
@@ -143,15 +250,25 @@ function wireJump(box) {
 
 function renderProgress() {
   const box = $("tbody");
+  const total = FLAT.length;
   const done = Object.values(readMap).reduce((a, x) => a + x.length, 0);
-  let html = '<div class="card"><div class="txt" style="font-size:16px"><b>' + done + "</b> / " + FLAT.length + " 章</div>"
-    + '<div class="bar" style="margin-top:8px"><i style="width:' + (100 * done / FLAT.length).toFixed(2) + '%"></i></div>'
-    + '<div class="note" style="margin-top:8px">滚动到章末并停留 3 秒后自动计入。</div></div>'
-    + '<div class="acts"><button class="btn" id="resetRead">清空阅读记录</button></div>';
-  html += '<div class="sec">各卷进度</div><div class="grid">';
-  BOOKS.forEach((b) => { html += bookBtn(b); });
-  box.innerHTML = html + "</div>";
-  $("resetRead").onclick = () => { if (confirm("清空全部阅读记录？")) { readMap = {}; ls.set("read", readMap); renderDrawer(); syncNav(); } };
+  const pct = total ? 100 * done / total : 0;
+  const pctText = !done ? "0%" : done === total ? "100%" : pct.toFixed(1) + "%";
+  const fmt = (n) => n.toLocaleString("zh-CN");
+  let html = '<section class="phero">'
+    + '<div class="phero-hd"><span>全书进度</span><b>' + pctText + '</b></div>'
+    + '<div class="phero-num"><span>已读</span><b>' + fmt(done) + '</b><span>/ ' + fmt(total) + ' 章</span></div>'
+    + '<div class="pbar"><i style="width:' + pct.toFixed(2) + '%"></i></div>'
+    + '<div class="phero-ft">' + (done === total ? "全书已读完" : done ? "还剩 " + fmt(total - done) + " 章" : "还没有已读章节") + '</div>'
+    + '</section>'
+    + '<div class="pnote note">滚动到章末并停留 3 秒后自动计入。</div>';
+  const group = (name, t) => {
+    let out = '<div class="sec">' + name + '</div><div class="pgrid">';
+    BOOKS.forEach((b) => { if (b.testament === t) out += progressRow(b); });
+    return out + "</div>";
+  };
+  html += group("旧约", "OT") + group("新约", "NT");
+  box.innerHTML = html;
 }
 
 function renderSettings() {
@@ -193,8 +310,26 @@ function renderSettings() {
     savePrefs(); renderDrawer();
   };
   $("resetAll").onclick = () => {
-    if (!confirm("将删除书签与阅读记录，不可恢复。继续？")) return;
-    ["read", "last", "marks", "notes"].forEach(ls.del);
-    readMap = {}; marks = []; lastPos = null; renderDrawer(); renderChapter(); toast("已清空");
+    const dlg = $("resetDlg");
+    if (dlg && typeof dlg.showModal === "function") {
+      dlg.showModal();
+      $("resetCancel").focus();
+      return;
+    }
+    if (confirm("清空书签、阅读记录和上次阅读位置？此操作不可恢复。")) clearLocalRecords();
   };
 }
+function clearLocalRecords() {
+  clearTimeout(readTimer);
+  ["read", "last", "marks", "notes"].forEach(ls.del);
+  readMap = {}; marks = []; lastPos = null;
+  renderDrawer(); paintMarks(); syncNav(); toast("已清空");
+}
+$("resetCancel").onclick = () => $("resetDlg").close();
+$("resetConfirm").onclick = () => {
+  $("resetDlg").close();
+  clearLocalRecords();
+};
+$("resetDlg").addEventListener("click", (e) => {
+  if (e.target === $("resetDlg")) $("resetDlg").close();
+});

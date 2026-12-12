@@ -1,8 +1,9 @@
 "use strict";
 /* ================= 常量与存储 ================= */
 const NS = "cuv.v1.";
-const FAM = { serif: "var(--serif)", kai: "var(--kai)", fangsong: "var(--fangsong)", sans: "var(--sans)" };
+const FAM = { serif: "var(--serif)", kai: "var(--kai)", fangsong: "var(--fangsong)", sans: "var(--hei)" };
 const FAM_KEYS = Object.keys(FAM);
+const isMobile = () => innerWidth < 1024;
 const SIZE_MIN = 0.7, SIZE_MAX = 1.7, SIZE_STEP = 0.1;
 const DW_MIN = 260, DW_MAX = 620;
 const ls = {
@@ -12,12 +13,18 @@ const ls = {
 };
 const PREF_DEF = { theme: "paper", family: "serif", size: 1.1, lh: 1.9, mode: "flow", drawer: true, dw: 380 };
 let P = Object.assign({}, PREF_DEF, ls.get("prefs", {}));
+if (P.family === "system") P.family = "sans";
 if (!FAM_KEYS.includes(P.family)) P.family = PREF_DEF.family;
 if (P.mode !== "lines") P.mode = "flow";
 if (P.size > 4) P.size = P.size / 16;                                     // 旧版以 px 存储，迁移为 rem
 P.size = Math.min(SIZE_MAX, Math.max(SIZE_MIN, Math.round(P.size * 10) / 10));
 P.lh = Math.min(2.5, Math.max(1.5, Math.round(P.lh * 10) / 10));
 P.dw = Math.min(DW_MAX, Math.max(DW_MIN, Math.round(P.dw) || PREF_DEF.dw));
+function normalizeFamily() {
+  if (P.family === "system") P.family = "sans";
+  if (!FAM_KEYS.includes(P.family)) P.family = PREF_DEF.family;
+}
+normalizeFamily();
 let readMap = ls.get("read", {});          // code -> [chapter]
 let lastPos = ls.get("last", null);        // {code,ch}
 let marks = ls.get("marks", []);           // [{id,code,ch,vs,ve,ts}]
@@ -30,7 +37,6 @@ const IC = {
   check: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   x: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
 };
-const isMobile = () => innerWidth < 1024;
 let toastTimer = null;
 function toast(msg) {
   const t = $("toast"); t.textContent = msg; t.classList.add("on");

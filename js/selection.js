@@ -95,6 +95,17 @@ $("main").addEventListener("scroll", () => {
 });
 addEventListener("resize", () => { if (S.sel) placeVbar(); });
 
+function explainSelectedVerse() {
+  const sel = selectedVerses(); if (!sel.length) return;
+  const ref = refLabel(S.code, S.ch, S.sel.vs, S.sel.ve);
+  let body = sel.map(x => x.text).join("");
+  if (body.length > 200) body = body.slice(0, 200) + "……";
+  const q = "解释这段经文，抓住核心要点：“" + body + "”——" + ref;
+  const url = "https://so.qq.com/iaimode/search?query=" + encodeURIComponent(q);
+  const win = window.open(url, "_blank", "noopener,noreferrer");
+  if (!win) toast("浏览器阻止了新窗口，请允许弹窗");
+}
+
 $("copyBtn").onclick = async () => {
   const sel = selectedVerses(); if (!sel.length) return;
   const head = nameOf(S.code) + " " + S.ch + ":" + sel[0].v + (sel.length > 1 ? "-" + sel[sel.length - 1].v : "");
@@ -109,5 +120,6 @@ $("markBtn").onclick = () => {
   else { marks.unshift({ id: Date.now(), code: S.code, ch: S.ch, vs: S.sel.vs, ve: S.sel.ve, ts: Date.now() }); toast("已加书签 " + refLabel(S.code, S.ch, S.sel.vs, S.sel.ve)); }
   ls.set("marks", marks); updateVbar(); paintMarks(); if (S.tab === "marks") renderDrawer();
 };
+$("explainBtn").onclick = explainSelectedVerse;
 $("clearSelBtn").innerHTML = IC.x;
 $("clearSelBtn").onclick = clearSel;
