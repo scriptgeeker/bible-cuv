@@ -1,6 +1,8 @@
 node_modules/
 *.log
 *.txt
+!/pages/robots.txt
+!/pages/4688cc3611a5b4dc4c2fcbef031ce65d.txt
 .DS_Store
 Thumbs.db
 

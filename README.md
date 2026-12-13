@@ -30,11 +30,11 @@ npm run dev
 
 打开 <http://127.0.0.1:8123/>。开发服务器发送 `Cache-Control: no-store`，修改源码后刷新即可，不会看到旧界面。手机与电脑在同一局域网时，可使用终端打印的局域网地址。
 
-### 单文件版
+### 单文件发布版
 
-直接双击 `single/圣经和合本.html`。样式、脚本与经文都已内联，完全离线；单独分享这一个文件即可。
+运行构建后，直接双击 `pages/index.html`。样式、脚本与经文都已内联，完全离线；单独分享这一个文件即可。
 
-多文件版也可以通过任意静态服务器访问。
+根目录是公开的多文件源码，可直接用于本地开发和阅读；`pages/` 是构建后的 Cloudflare Pages 发布目录。
 
 - **选节**：单击经文编号选中一节；按住拖动扩选；触屏长按选中后可复制、加书签或用 AI 解释。
 - **书签与跳转**：书签用荧光笔底色；搜索、书签、目录跳转会以下划线定位，保持到主动翻章。
@@ -48,8 +48,9 @@ npm run build
 
 零依赖发布构建：
 
-- 为 CSS、脚本和经文数据计算内容哈希，写入 `index.html` 的 URL，避免刷新后拿到旧资源；
-- 将样式、脚本与经文内联，重建 `single/圣经和合本.html`。
+- 为 CSS、脚本和经文数据计算内容哈希，写入根目录 `index.html` 的 URL，避免开发时拿到旧资源；
+- 将样式、脚本与经文内联，生成 `pages/index.html` 单文件应用；
+- 将 `assets/` 复制到 `pages/assets/`，供分享图等静态资源使用。
 
 构建脚本只做版本号与单文件内联，不打包模块。
 
@@ -68,31 +69,31 @@ npm run build
 ## 目录结构
 
 ```
-index.html          入口
-css/app.css         全部样式
-js/core.js          常量、本地存储、偏好、工具
-js/data.js          经文数据装载与索引
-js/theme.js         主题/排版、面板开合
-js/reader.js        章节渲染、导航、阅读记录
-js/selection.js     选节、复制与书签
-js/pinyin.js        书卷拼音索引（全拼与首字母）
-js/drawer.js        目录 / 搜索 / 书签 / 进度 / 设置
-js/app.js           键盘、路由、启动
-data/cuv/hans.js    经文数据（window.CUV_DATA）
-screenshots/        README 静态界面截图
-dev.js              零依赖开发服务器（no-store）
-build.js            零依赖发布构建
-package.json        开发 / 构建命令
-single/             单文件版（已内联样式、脚本与数据）
+index.html              多文件源码入口
+css/app.css             全部样式
+js/core.js              常量、本地存储、偏好、工具
+js/data.js              经文数据装载与索引
+js/theme.js             主题/排版、面板开合
+js/reader.js            章节渲染、导航、阅读记录
+js/selection.js         选节、复制与书签
+js/pinyin.js            书卷拼音索引（全拼与首字母）
+js/drawer.js            目录 / 搜索 / 书签 / 进度 / 设置
+js/app.js               键盘、路由、启动
+data/cuv/hans.js        经文数据（window.CUV_DATA）
+assets/                 分享卡片等源资源
+screenshots/            README 静态界面截图
+dev.js                  零依赖开发服务器（no-store）
+build.js                零依赖发布构建
+package.json            开发 / 构建命令
 ```
 
-脚本以普通 `<script>` 顺序加载。
+根目录脚本以普通 `<script>` 顺序加载。
 
 ## 开发
 
 修改 `css/` 或 `js/` 后刷新即可；界面与经文使用设备自带字体，不随应用分发字体文件。
 
-修改后运行 `npm run build` 同步单文件版。
+修改后运行 `npm run build` 生成 `pages/index.html` 单文件发布版。
 
 经文数据来自上游数据集 [bible-cuv-dataset](https://github.com/Ezra-Zhao/bible-cuv-dataset)，可由其重新生成。
 
