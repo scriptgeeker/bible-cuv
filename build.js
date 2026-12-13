@@ -74,7 +74,7 @@ try {
     single = single.replace(re, inlineScript(file, extra));
   }
   const buildId = hash(Buffer.from(CSS_FILES.map(f => css[f].hash).join("") + dataHash + Object.values(jsHash).join(""), "utf8"));
-  single = single.replace("<!DOCTYPE html>", "<!DOCTYPE html>\n<!-- 单文件版 · build " + buildId + " -->");
+  single = single.replace("<!DOCTYPE html>", "<!DOCTYPE html>\n<!-- 发布版 · build " + buildId + " -->");
   fs.writeFileSync(path.join(DEPLOY_ROOT, DEPLOY_FILE), single);
   fs.cpSync(path.join(SOURCE_ROOT, "assets"), path.join(DEPLOY_ROOT, "assets"), { recursive: true });
 
