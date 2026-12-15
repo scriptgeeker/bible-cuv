@@ -7,6 +7,8 @@ function applyPrefs() {
   if (before !== P.family) ls.set("prefs", P);
   const r = document.documentElement;
   r.dataset.theme = P.theme;
+  const tc = document.querySelector('meta[name="theme-color"]');
+  if (tc) tc.content = ({ paper: "#f7f4ed", sepia: "#e6d9c1", night: "#131519" })[P.theme] || "#f7f4ed";
   r.style.setProperty("--size", P.size + "rem");
   r.style.setProperty("--lh", String(P.lh));
   r.style.setProperty("--fam", FAM[P.family] || FAM.serif);

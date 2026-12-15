@@ -33,11 +33,28 @@ function placeVbar() {
   const bar = $("vbar");
   const a = els[0].getBoundingClientRect(), z = els[els.length - 1].getBoundingClientRect();
   const bw = bar.offsetWidth || 240, bh = bar.offsetHeight || 42;
+  const gap = 10;
+  const topEl = document.querySelector(".top");
+  const bnav = $("bnav");
+  const topLimit = (topEl ? topEl.getBoundingClientRect().bottom : 0) + gap;
+  const bottomEdge = (bnav && bnav.offsetHeight ? bnav.getBoundingClientRect().top : innerHeight) - gap;
+  const maxY = Math.max(topLimit, bottomEdge - bh);
+
   let x = (a.left + z.right) / 2;
   x = Math.min(Math.max(x, bw / 2 + 8), Math.max(bw / 2 + 8, innerWidth - bw / 2 - 8));
-  let y = a.top - bh - 10;
-  if (y < 8) y = z.bottom + 10;
-  if (z.bottom < 0 || a.top > innerHeight) y = innerHeight - bh - 24;
+
+  let y;
+  if (z.bottom <= topLimit) {
+    y = topLimit;
+  } else if (a.top > bottomEdge) {
+    y = maxY;
+  } else {
+    const above = a.top - bh - gap;
+    const below = z.bottom + gap;
+    if (above >= topLimit) y = Math.min(above, maxY);
+    else if (below <= maxY) y = below;
+    else y = topLimit;
+  }
   bar.style.left = x + "px";
   bar.style.top = y + "px";
 }
@@ -100,7 +117,7 @@ function explainSelectedVerse() {
   const ref = refLabel(S.code, S.ch, S.sel.vs, S.sel.ve);
   let body = sel.map(x => x.text).join("");
   if (body.length > 200) body = body.slice(0, 200) + "……";
-  const q = "解释这段经文，抓住核心要点：“" + body + "”——" + ref;
+  const q = "简要解释这段经文：「" + body + "」" + ref;
   const url = "https://so.qq.com/iaimode/search?query=" + encodeURIComponent(q);
   const win = window.open(url, "_blank", "noopener,noreferrer");
   if (!win) toast("浏览器阻止了新窗口，请允许弹窗");

@@ -52,11 +52,12 @@ js/pinyin.js        书卷拼音索引（全拼与首字母）
 js/drawer.js        目录 / 搜索 / 书签 / 进度 / 设置
 js/app.js           键盘、路由、启动
 data/cuv/hans.js    经文数据（window.CUV_DATA）
-assets/             分享卡片等资源
+assets/             字体、图标、分享卡片等资源
+manifest.webmanifest PWA 清单
+service-worker.js   离线缓存
 screenshots/        README 界面截图
 dev.js              本地预览服务器
-build.js            发布构建脚本
-package.json        开发 / 构建命令
+package.json        开发命令
 ```
 
 ## 本地运行
@@ -68,12 +69,6 @@ npm run dev
 ```
 
 打开 <http://127.0.0.1:8123/>。手机与电脑在同一局域网时，可使用终端打印的局域网地址。
-
-发布构建：
-
-```
-npm run build
-```
 
 ## 数据来源与许可
 

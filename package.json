@@ -4,7 +4,6 @@
   "private": true,
   "description": "离线可用的中文圣经和合本阅读器",
   "scripts": {
-    "dev": "node dev.js",
-    "build": "node build.js"
+    "dev": "node dev.js"
   }
 }

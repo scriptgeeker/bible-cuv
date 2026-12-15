@@ -1,5 +1,11 @@
 "use strict";
+
 /* ================= 键盘 ================= */
+document.addEventListener("selectstart", (e) => {
+  const t = e.target;
+  if (t && t.closest && t.closest("input,textarea,[contenteditable]")) return;
+  e.preventDefault();
+});
 document.addEventListener("keydown", (e) => {
   if (document.querySelector("dialog[open]")) return;
   const tag = (e.target.tagName || "").toLowerCase();
@@ -84,3 +90,9 @@ function showBootFail() { $("bootMsg").classList.add("hide"); $("bootFail").clas
   if (!window.CUV_DATA) { showBootFail(); return; }
   start();
 })();
+
+if ("serviceWorker" in navigator) {
+  addEventListener("load", () => {
+    navigator.serviceWorker.register("service-worker.js").catch(() => {});
+  });
+}

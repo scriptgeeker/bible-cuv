@@ -4,7 +4,8 @@ const NS = "cuv.v1.";
 const FAM = { serif: "var(--serif)", kai: "var(--kai)", fangsong: "var(--fangsong)", sans: "var(--hei)" };
 const FAM_KEYS = Object.keys(FAM);
 const isMobile = () => innerWidth < 1024;
-const SIZE_MIN = 0.7, SIZE_MAX = 1.7, SIZE_STEP = 0.1;
+const SIZE_MIN = 0.8, SIZE_MAX = 1.8, SIZE_STEP = 0.1;
+const LH_MIN = 1.6, LH_MAX = 2.6;
 const DW_MIN = 260, DW_MAX = 620;
 const ls = {
   get(k, d) { try { const v = localStorage.getItem(NS + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -18,7 +19,7 @@ if (!FAM_KEYS.includes(P.family)) P.family = PREF_DEF.family;
 if (P.mode !== "lines") P.mode = "flow";
 if (P.size > 4) P.size = P.size / 16;                                     // 旧版以 px 存储，迁移为 rem
 P.size = Math.min(SIZE_MAX, Math.max(SIZE_MIN, Math.round(P.size * 10) / 10));
-P.lh = Math.min(2.5, Math.max(1.5, Math.round(P.lh * 10) / 10));
+P.lh = Math.min(LH_MAX, Math.max(LH_MIN, Math.round(P.lh * 10) / 10));
 P.dw = Math.min(DW_MAX, Math.max(DW_MIN, Math.round(P.dw) || PREF_DEF.dw));
 function normalizeFamily() {
   if (P.family === "system") P.family = "sans";

@@ -285,7 +285,7 @@ function renderSettings() {
     + '<div class="ctl"><label>字号 <span class="val">' + (+P.size.toFixed(4)) + 'rem</span></label>'
     + '<input type="range" id="sizeR" min="' + SIZE_MIN + '" max="' + SIZE_MAX + '" step="' + SIZE_STEP + '" value="' + P.size + '"></div>'
     + '<div class="ctl"><label>行距 <span class="val">' + (+P.lh.toFixed(1)) + '</span></label>'
-    + '<input type="range" id="lhR" min="1.5" max="2.5" step="0.1" value="' + P.lh + '"></div>'
+    + '<input type="range" id="lhR" min="' + LH_MIN + '" max="' + LH_MAX + '" step="0.1" value="' + P.lh + '"></div>'
     + '<div class="acts"><button class="btn" id="resetAll">清空本机记录</button><button class="btn" id="defaultBtn">恢复默认外观</button></div>'
     + '<div class="sec">快捷键</div><div class="note">← → 翻章 · T 目录 · S 搜索 · B 书签 · M 展示模式 · D 面板</div>'
     + '<div class="sec">数据来源</div><div class="note">' + esc(m ? m.baseText : "") + " · " + esc(m ? m.license : "CC BY 4.0") + "</div>"

@@ -1,0 +1,35 @@
+{
+  "name": "圣经 · 和合本",
+  "short_name": "圣经",
+  "description": "完整和合本圣经，66 卷 · 1189 章 · 31103 节，支持目录速查、全书搜索、书签与阅读进度。",
+  "lang": "zh-Hans",
+  "dir": "ltr",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f7f4ed",
+  "theme_color": "#f7f4ed",
+  "categories": ["books", "lifestyle"],
+  "icons": [
+    {
+      "src": "assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
